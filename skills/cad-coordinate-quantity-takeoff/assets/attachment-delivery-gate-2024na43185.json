@@ -1,0 +1,38 @@
+{
+  "schema": "cmx.attachment-delivery-gate/1.0",
+  "case_id": "서울서부지방법원 2024나43185",
+  "sheet_name": "수량산출서",
+  "expected_address": "A1:P79",
+  "known_bad_addresses": [
+    "A1:J42"
+  ],
+  "first_data_row": 4,
+  "last_data_row": 78,
+  "number_column_index": 0,
+  "formula_column_index": 7,
+  "expected_line_items": 75,
+  "minimum_detailed_formula_cells": 48,
+  "required_tokens": [
+    "92.5710",
+    "7.6704",
+    "84.9006",
+    "13.5640",
+    "170.8700",
+    "426.1586",
+    "257,575,999",
+    "445,746,054"
+  ],
+  "forbidden_tokens": [
+    "154.1000",
+    "미연결 공제",
+    "257,580,452"
+  ],
+  "required_formula_fragments": [
+    "가로길이 10.050m × 2면 × 높이 2.950m = 59.2950㎡",
+    "가로 2.510m × 높이 1.410m × 2개 = 7.0782㎡",
+    "총벽면적 92.5710 − 개구부 7.6704 = 84.9006㎡",
+    "B1F 6.1640 + 1F 7.4000 = 13.5640㎥",
+    "1F 바닥 92.5000 + 옥상 노출바닥 78.3700 = 170.8700㎡",
+    "B1F 207.2506 + 1F 218.9080 = 426.1586㎡"
+  ]
+}
