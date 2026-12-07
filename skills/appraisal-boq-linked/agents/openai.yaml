@@ -1,0 +1,4 @@
+interface:
+  display_name: "감정내역·상세 일위대가 연동"
+  short_description: "수량·상세 호표·내역·원가계산을 근거 수식으로 연결"
+  default_prompt: "Use $appraisal-boq-linked to expand used unit-price codes into auditable detailed formulas and validate the fully linked appraisal BOQ without changing approved totals."
