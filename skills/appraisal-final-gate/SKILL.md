@@ -71,3 +71,20 @@ python "…\appraisal_gate.py" <감정서.docx> --template "<창고 템플릿.do
 ## 함께 적용
 
 `appraisal-docx-typography`(조판) · `appraisal-template-integrity`(템플릿 불가침) · `appraisal-template-fetch`(창고 템플릿) · `appraisal-reader-audit`(문장 감사) · `appraisal-content-reconstruction`(내용 재구성) · `court-report-format-lock`(서식 고정) — 이 스킬들의 **마지막 서식 공정**이 본 게이트다.
+
+## 실패-대응 표
+
+공통규칙 [rules/skill-standard.md](../../rules/skill-standard.md) 규칙 2. 이 스킬 자체가 저장 직전 검증 단계다. 통과 기준은 G1~G12 위반 0건과 「게이트 밖에서 따로 볼 것」 확인이다.
+
+| 증상 | 원인 | 대응 | 해결 안 되면 |
+|---|---|---|---|
+| 실행 중단 | Word로 열려 있음(`~$` 잠금) | 감정인에게 닫아 달라고 요청, 편집 중이면 작업본을 따로 만듦 | 중단하고 보고 |
+| 파일이 널 바이트 | Dropbox 클라우드 전용 파일 | 내려받은 실물로 실행 | 중단하고 보고 |
+| `--fix` 후 G6 오교정 | 갑호증 금액의 「부가가치세 별도」까지 바꿈 | 계약 사실 서술 문구를 원래대로 복원 | 해당 문장을 보고 |
+| 저장할 때마다 G12 재발 | header·footer 재직렬화 | 마지막 저장 뒤 템플릿 두 파트를 바이트 그대로 다시 넣음 | 위반 내용을 보고하고 납품 중단 |
+| 금액 박스 값 칸 before>0 | 템플릿 값 칸 18pt 복제 | before=0·after=0으로 덮어씀 | 해당 박스를 보고 |
+| 위반 0건이 안 됨 | 규격 위반 잔존 | 위반 항목별로 수정 후 재실행 | 위반 목록을 보고하고 납품 중단 |
+
+## 완료 보고
+
+G1~G12 결과와 PDF 확인 항목의 결과(통과/실패/생략과 이유)를 표로 보고한다.

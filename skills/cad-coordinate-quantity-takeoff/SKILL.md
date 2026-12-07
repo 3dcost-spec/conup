@@ -154,18 +154,7 @@ python scripts/build_quantity_takeoff.py takeoff_input.json \
 
 ## 포함 스크립트
 
-- `extract_cad_ledger.py`: DXF 객체·블록·해치·뷰포트 좌표원장
-- `query_ledger.py`: CAD 원장 검색·측정
-- `render_ledger_svg.py`: 좌표 객체 시각화
-- `extract_pdf_page_vectors.py`: PDF 선·곡선·문자 좌표원장
-- `query_pdf_vectors.py`: PDF 좌표 검색·색상 요약
-- `build_quantity_takeoff.py`: 산식 평가, 운영 DB 실 프리셋 복구 및 JSON·MD 생성
-- `create_linked_workbook.mjs`: 기존 수량산출서에 연결형 시트 추가
-- `create_linked_workbook_v3.mjs`: 결과 JSON을 읽어 전층 상세산식·좌표원장·검증요약·보류항목과 최종 수량 셀 연결
-- `create_attachment_formula_workbook.mjs`: 산식 매핑 JSON으로 수량 열을 보호하면서 감정서 첨부형 한 칸 상세산식 XLSX 생성·재열기·전 시트 렌더링
-- `validate_attachment_delivery.mjs`: 프로젝트별 납품 게이트 JSON으로 상세본 구조·항목수·산식수·필수 산식 토큰·구판값 혼입을 검사하고 실패 시 종료
-- `verify_linked_workbook_v3.mjs`: 전체 시트 렌더링·핵심범위 점검·수식 오류 검색
-- `inspect_xlsx.mjs`: XLSX 재열기·수식 검증
+세부 기준: [references/scripts-list.md](references/scripts-list.md) — 스크립트를 고를 때 읽는다
 
 ## 완료 기준
 
@@ -177,3 +166,31 @@ python scripts/build_quantity_takeoff.py takeoff_input.json \
 - MD·JSON·XLSX가 재실행 가능하다.
 - 미확정 치수는 확정값과 구분된다.
 - 프로젝트별 납품 회귀 차단 게이트가 통과한다.
+
+## 단계별 검증 기준
+
+공통규칙 [rules/skill-standard.md](../../rules/skill-standard.md) 규칙 1. 검증을 통과하지 못하면 다음 단계로 넘어가지 않는다. 최종 통과 기준은 위 「완료 기준」과 「납품 회귀 차단 게이트」다.
+
+| 단계 | 검증 (통과해야 다음 단계) |
+|---|---|
+| 1 대상 분리 | 증빙실비·용역·일괄액 제외, 대상 항목의 기존 수량·단위·산식·행 번호 기록 |
+| 2 원본 고정 | 원본·변환본 SHA-256, PDF 쪽·도면번호 기록 |
+| 3 좌표원장 | 원장 JSON 생성, 좌표계(`cad_model`/`cad_paperspace`/`pdf_vector`) 구분 |
+| 4 구성요소 | 구성요소마다 좌표 또는 명기치수 출처, 근거상태 코드 부여 |
+| 5 JSON·MD | 프리셋 DB는 읽기 전용, `PRAGMA integrity_check` 통과 |
+| 6 연결형 XLSX | 필수 시트 5개, 요약 수량 하드코딩 0(셀 연결) |
+| 7 검증 | 수식 오류 0, MD·JSON·XLSX 결과 동일, 기존값 변경 시 근거 기재 |
+
+## 실패-대응 표
+
+| 증상 | 원인 | 대응 | 해결 안 되면 |
+|---|---|---|---|
+| CAD 객체 누락·OLE/뷰포트로만 존재 | 도면 작성 방식 | PDF 벡터를 보완 출처로 쓰되 `pdf_vector_calibrated`로 표시 | `measurement_required`로 보고 |
+| 재산출값이 기존값과 다름 | 측정 차이·숨은 공제 | 기존값·재산출값·차이·변경근거 함께 기록 | 보류항목 시트에 올리고 감정인 판단 요청 |
+| 근거 없는 공제로 기존값을 맞추고 싶음 | 미연결 공제 | 역산하지 않고 보류항목에 기록 | 납품 차단, 보고 |
+| 납품 게이트 실패 | 상세본 축약·산식칸 감소 | 상세본 구조 복원 후 재검증 | 실패 항목을 보고하고 납품 중단 |
+| DWG만 있음 | DXF 없음 | 승인된 방식으로 DXF 변환, 해시 기록 | 중단하고 보고 |
+
+## 완료 보고
+
+단계별 검증 결과(통과/실패/생략과 이유)와 보류항목 목록을 보고한다.
