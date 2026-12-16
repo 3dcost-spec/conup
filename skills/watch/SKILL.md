@@ -75,33 +75,7 @@ On non-zero exit, follow the table:
 
 Exit `3` only fires before the user has completed setup. Once `SETUP_COMPLETE=true` is written, a keyless install returns exit 0 and is never nagged again.
 
-The installer is idempotent — safe to re-run:
-
-```bash
-python3 "${SKILL_DIR}/scripts/setup.py"
-```
-
-On macOS with Homebrew, it auto-installs `ffmpeg` and `yt-dlp`. On Linux/Windows, it prints the exact install commands for the user to run. It scaffolds `~/.config/watch/.env` with commented placeholders and default watch settings at `0600` perms.
-
-**If an API key is still missing after install:** use `AskUserQuestion` to ask the user whether they have a Groq API key (preferred — cheaper, faster) or an OpenAI key. Then write it into `~/.config/watch/.env` — set the matching `GROQ_API_KEY=...` or `OPENAI_API_KEY=...` line. If they don't want to set up Whisper, proceed with `--no-whisper` and tell them videos without native captions will come back frames-only.
-
-**First-run watch preference:** after the installer has scaffolded `~/.config/watch/.env`, use `AskUserQuestion` to ask one question:
-
-- Default detail (one dial). Present these as `AskUserQuestion` options in this exact order — lightest to heaviest — and keep `(recommended)` on `balanced` even though it is not first (do **not** reorder to put the recommended option first):
-  - `transcript` — no frames at all, transcript only (skips video download when captions exist).
-  - `efficient` — fast keyframe pass (cap 50).
-  - `balanced` (recommended) — scene-aware frames (cap 100, default).
-  - `token-burner` — scene-aware, uncapped (maximum fidelity; high token cost).
-
-Write the answer directly into `~/.config/watch/.env` by setting the bare key on its own line — **no trailing inline comment** (a `# note` after the value can break parsing):
-
-```bash
-WATCH_DETAIL=balanced
-```
-
-Use the user's selected value. If they skip the question, keep the recommended default. Once dependencies, the API-key choice, and this preference are handled, write or update `SETUP_COMPLETE=true` in the same file. Do not ask this preference question again when `SETUP_COMPLETE=true`.
-
-**Structured mode (optional):** `python3 "${SKILL_DIR}/scripts/setup.py" --json` emits `{status, can_proceed, first_run, setup_complete, missing_binaries, whisper_backend, has_api_key, config_file, watch_detail, platform}` where `status` is one of `ready | needs_install | needs_key | needs_install_and_key`. `status` describes the *ideal* state (a key is encouraged, so a keyless first run reads `needs_key`); `can_proceed` is the operational gate (binaries present AND a key is set OR setup was already completed). Branch on `can_proceed`/`first_run` to decide whether to run; use `status` to decide what to encourage.
+세부 내용은 [references/setup-first-run.md](references/setup-first-run.md)에 원문 그대로 옮겼다. Step 0에서 설치나 첫 실행 설정이 필요할 때 읽는다.
 
 Within a single session, you can skip Step 0 on follow-up `/watch` calls — once `--check` returned 0, nothing about the environment changes between turns.
 
@@ -113,21 +87,7 @@ Within a single session, you can skip Step 0 on follow-up `/watch` calls — onc
 
 ## Recommended limits
 
-- **Best accuracy: videos under 10 minutes.** Frame coverage scales inversely with duration.
-- **Universal rate cap: 2 fps.** The script never samples faster than 2 fps, even when a budget or `--fps` would imply more.
-- **The frame ceiling is set by the detail mode** (`WATCH_DETAIL` in `~/.config/watch/.env`, or `--detail`), not a single global cap:
-  - `transcript` → no frames
-  - `efficient` → up to **50** (keyframes)
-  - `balanced` (default) → up to **100** (scene-aware)
-  - `token-burner` → **uncapped** (scene-aware; a soft warning prints past 250 frames)
-  - `--max-frames N` overrides whichever cap the mode would otherwise use.
-- **Full-video frame budget by duration.** Token cost grows with frame count, so the script targets a budget by duration. This budget sets the fps and the uniform-sampling fallback; scene-aware selection can fill up to the detail cap above, whichever is lower:
-  - ≤30s → ~12-30 frames
-  - 30s-1min → ~40 frames
-  - 1-3min → ~60 frames
-  - 3-10min → ~80 frames
-  - \>10min → up to the detail cap, sparsely spaced (warning printed)
-- If the user hands you a long video, consider asking whether they want a specific section before burning tokens on a sparse scan.
+세부 내용은 [references/limits.md](references/limits.md)에 원문 그대로 옮겼다. 긴 영상이거나 프레임 수를 정할 때 읽는다.
 
 ## How to invoke
 
@@ -153,32 +113,7 @@ Optional flags:
 
 ### Focusing on a section (higher frame rate)
 
-When the user asks about a specific moment — "what happens at the 2 minute mark?", "zoom into 0:45 to 1:00", "the first 10 seconds" — pass `--start` and/or `--end`. The script switches to focused-mode budgets, which are denser than full-video budgets (still capped at 2 fps, and still bounded by the detail-mode cap — the counts below assume the default `balanced` cap of 100; `efficient` tops out at 50):
-
-- ≤5s → 2 fps (up to 10 frames)
-- 5-15s → 2 fps (up to 30 frames)
-- 15-30s → ~2 fps (up to 60 frames)
-- 30-60s → ~1.3 fps (up to 80 frames)
-- 60-180s → ~0.6 fps (100 frames, capped)
-
-Focused mode is the right call for:
-- Any moment/range the user names explicitly ("around 2:30", "the intro", "the last 30 seconds").
-- Any video longer than ~10 minutes where the user's question is about a specific part — running focused on the relevant section is far more useful than a sparse scan of the whole thing.
-- Re-runs after a full scan didn't have enough detail in some region.
-
-Transcript is auto-filtered to the same range. Frame timestamps are absolute (real video timeline, not offset-from-start).
-
-Examples:
-```bash
-# Last 10 seconds of a 1 minute video
-python3 "${SKILL_DIR}/scripts/watch.py" video.mp4 --start 50 --end 60
-
-# Zoom into 2:15 → 2:45 at 2 fps (60 frames)
-python3 "${SKILL_DIR}/scripts/watch.py" "$URL" --start 2:15 --end 2:45 --fps 2
-
-# From 1h12m to the end of the video
-python3 "${SKILL_DIR}/scripts/watch.py" "$URL" --start 1:12:00
-```
+세부 내용은 [references/focus-mode.md](references/focus-mode.md)에 원문 그대로 옮겼다. 사용자가 특정 구간을 물을 때 읽는다.
 
 **Step 3 — Read every frame path the script lists.** The Read tool renders JPEGs directly as images for you. Read all frames in a single message (parallel tool calls) so you see them together. The frames are in chronological order with a `t=MM:SS` timestamp so you can align them to the transcript.
 
@@ -194,29 +129,11 @@ This holds for `transcript` detail too: even with no frames, produce a **summary
 
 ## Detail and frames
 
-Default behavior comes from `~/.config/watch/.env`:
-
-- `WATCH_DETAIL=transcript|efficient|balanced|token-burner` (default: `balanced`)
-
-At `transcript` detail, captions are enough to return a report without downloading video. If captions are missing, the script downloads audio only and tries Whisper. If no transcript can be produced, it reports the limitation clearly; re-run with `--detail balanced` for frames.
-
-At `efficient` detail, the script downloads the video and extracts **keyframes only** (`ffmpeg -skip_frame nokey`) — a near-instant pass that lands frames on scene cuts. If a clip has fewer than 4 keyframes it falls back to uniform sampling.
-
-At `balanced` / `token-burner` detail, the script extracts **scene-aware** frames: ffmpeg scene-change selection first, falling back to uniform sampling only when the video is effectively static. `balanced` caps at 100 frames; `token-burner` is uncapped. Frame report lines include both timestamp and selection reason. Extracted images are clamped to a maximum 1998px height for Claude Read compatibility.
+세부 내용은 [references/detail-modes.md](references/detail-modes.md)에 원문 그대로 옮겼다. --detail 값을 고를 때 읽는다.
 
 ## Transcript-cue frames
 
-Visual frame selection (scene/keyframe) can miss the moments a presenter explicitly flags — "look here", "as you can see", "notice this", "watch what happens" — because pointing at a slide is often a *low* visual change. `--timestamps` lets you force a frame at those exact moments. **You** decide which moments matter, by reading the transcript:
-
-1. Run once at `--detail transcript` (or any detail) to get the timestamped transcript.
-2. Scan it for deictic cues — phrases where the speaker directs attention to something on screen. This is a judgment call (ignore rhetorical "look, the point is…"); that's why it's done by you, not a regex.
-3. Re-run with `--timestamps 4:32,7:10,9:55` (absolute source times). For a URL, point the second run at the **downloaded local file** in the work dir so it doesn't re-download.
-
-Behavior:
-- **Additive by default.** Cue frames (`reason=transcript-cue`) are merged into whatever `--detail` already selected, in chronological order.
-- **Pinned and counted first.** Cue frames are reserved against the frame cap before the detail engine runs, so they're never evicted by even-sampling.
-- **Honors focus mode.** With `--start/--end`, any cue timestamp outside the window is dropped (reported in the summary). Coordinates are always absolute source time.
-- **Cue-only frames.** `--detail transcript --timestamps …` skips scene/keyframe sampling and returns *only* the cue frames (it will download the video to do so, since frames need pixels).
+세부 내용은 [references/transcript-cue.md](references/transcript-cue.md)에 원문 그대로 옮겼다. 발표자가 화면을 가리키는 순간을 잡아야 할 때 읽는다.
 
 ## Transcription
 
@@ -239,30 +156,37 @@ Both keys live in `~/.config/watch/.env`. The script prefers Groq when both are 
 
 ## Token efficiency
 
-This skill burns tokens primarily on frames. Order of magnitude:
-- 80 frames at 512px wide is roughly 50-80k image tokens depending on aspect ratio.
-- The transcript is cheap (a few thousand tokens at most for a 10-minute video).
-- Bumping `--resolution` to 1024 roughly quadruples the image tokens per frame. Only do it when necessary.
-
-If you already watched a video this session and the user asks a follow-up, do **not** re-run the script — you already have the frames and transcript in context. Just answer from what you have.
+세부 내용은 [references/token-efficiency.md](references/token-efficiency.md)에 원문 그대로 옮겼다. 프레임 수·해상도를 늘리기 전에 읽는다.
 
 ## Security & Permissions
 
-**What this skill does:**
-- Runs `yt-dlp` locally to download the video and pull native captions when the source supports them (public data; the request goes directly to whatever host the URL points at)
-- Runs `ffmpeg` / `ffprobe` locally to extract frames as JPEGs and, when Whisper is needed, a mono 16 kHz audio clip
-- Sends the extracted audio clip to Groq's Whisper API (`api.groq.com/openai/v1/audio/transcriptions`) when `GROQ_API_KEY` is set (preferred — cheaper, faster)
-- Sends the extracted audio clip to OpenAI's audio transcription API (`api.openai.com/v1/audio/transcriptions`) when `OPENAI_API_KEY` is set and Groq is not, or when `--whisper openai` is forced
-- Writes the downloaded video, frames, audio, and an intermediate transcript to a working directory under the system temp dir (or `--out-dir` if specified) so Claude can `Read` them
-- Reads / creates `~/.config/watch/.env` (mode `0600`) to store the Whisper API key(s) and a `SETUP_COMPLETE` marker. As a fallback, also reads `.env` in the current working directory
+세부 내용은 [references/security.md](references/security.md)에 원문 그대로 옮겼다. 처음 쓰기 전 스크립트 동작과 외부 전송 범위를 확인할 때 읽는다.
 
-**What this skill does NOT do:**
-- Does not upload the video itself to any API — only the extracted audio goes out, and only when native captions are missing AND Whisper is not disabled with `--no-whisper`
-- Does not access any platform account (no login, no session cookies, no posting) — yt-dlp only ever requests public data
-- Does not share API keys between providers (Groq key only goes to `api.groq.com`, OpenAI key only goes to `api.openai.com`)
-- Does not log, cache, or write API keys to stdout, stderr, or output files
-- Does not persist anything outside the working directory and `~/.config/watch/.env` — clean up the working directory when you're done (Step 5)
+## 단계별 검증 기준
 
-**Bundled scripts:** `scripts/watch.py` (entry point), `scripts/download.py` (yt-dlp wrapper), `scripts/frames.py` (ffmpeg frame extraction), `scripts/transcribe.py` (caption selection + Whisper orchestration), `scripts/whisper.py` (Groq / OpenAI clients), `scripts/setup.py` (preflight + installer)
+공통규칙 [rules/skill-standard.md](../../rules/skill-standard.md) 규칙 1. 검증을 통과하지 못하면 다음 단계로 넘어가지 않는다.
 
-Review scripts before first use to verify behavior.
+| 단계 | 검증 (통과해야 다음 단계) |
+|---|---|
+| Step 0 설정 점검 | `setup.py --check` exit 0, 또는 첫 실행이면 `can_proceed: true` |
+| Step 1 입력 해석 | 영상 출처(URL·경로)와 질문이 분리됨 |
+| Step 2 스크립트 실행 | 프레임 경로 목록 또는 대본이 출력됨. 긴 영상 경고가 나오면 구간 지정 여부를 검토함 |
+| Step 3 프레임 보기 | 출력된 프레임 경로를 모두 Read함(누락 0) |
+| Step 4 답변 | 질문이 있으면 타임스탬프를 들어 답함. 대본 전체를 붙여 넣지 않음 |
+| Step 5 정리 | 후속 질문이 없으면 작업 폴더 삭제 |
+
+## 실패-대응 표
+
+「Failure modes and handling」을 규칙 2 형식으로 옮긴 표다.
+
+| 증상 | 원인 | 대응 | 해결 안 되면 |
+|---|---|---|---|
+| 설정 점검 실패(exit 2·3·4) | ffmpeg·yt-dlp 없음, Whisper 키 없음 | 설치 스크립트 실행, 키는 사용자에게 물어 `.env`에 기록 | 설치 명령을 사용자에게 보여 주고 중단 |
+| 대본이 없음 | 자막 없음 + Whisper 키 없음 또는 실패 | 프레임만으로 진행하고 사용자에게 알림 | 대본 없는 상태임을 답변에 밝힘 |
+| 긴 영상 경고 | 영상이 10분 초과 | `--start`/`--end`로 구간 집중 제안 | 희소 프레임 기준 답변임을 밝힘 |
+| 다운로드 실패 | 로그인 필요·지역 제한 | 사용자에게 그대로 알림, 반복 재시도 금지 | 중단하고 보고 |
+| Whisper 요청 실패 | 키 오류·호출 한도 | 다른 백엔드(`--whisper openai` 또는 groq)로 재시도 | 부분 대본임을 밝히고 보고 |
+
+## 완료 보고
+
+답변 끝에 단계별 검증 결과 중 실패·생략(대본 없음, 구간 집중, 프레임 수 제한 등)만 한두 줄로 밝힌다.

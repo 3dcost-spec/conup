@@ -137,3 +137,32 @@ Read `references/07-gotchas.md` before writing CSS. The five that bite hardest:
 | `references/07-gotchas.md` | every trap hit in production, with the fix |
 
 `assets/` ships working `style.css`, `app.js`, `assets.py`, and all QA/export scripts.
+
+## 단계별 검증 기준
+
+공통규칙 [rules/skill-standard.md](../../rules/skill-standard.md) 규칙 1. 검증을 통과하지 못하면 다음 단계로 넘어가지 않는다.
+
+| 단계 | 검증 (통과해야 다음 단계) |
+|---|---|
+| 0 Setup | `references/` 7개와 `assets/` 스크립트가 작업 폴더에 있음 |
+| 1 원본 읽기 | 모든 쪽을 렌더해 봄. 슬라이드마다 재구성 방식 분류(미분류 0장) |
+| 2 생성기 | HTML을 손으로 쓰지 않고 `build.py`가 단일 .html을 만듦 |
+| 3 디자인 시스템 | 1280×720 고정 무대. 번호 배지가 안건 슬라이드 순서와 일치 |
+| 4 애니메이션 | 한 요소에 `style` 속성 2개 0건 |
+| 5 QA | 모든 슬라이드 캡처를 봄. 콘솔 오류 0, 넘침 0, 실패한 요청 0 |
+| 6 내보내기 | 네트워크 없이 열림. 만든 PDF가 16:9 |
+
+## 실패-대응 표
+
+| 증상 | 원인 | 대응 | 해결 안 되면 |
+|---|---|---|---|
+| 차트 수치를 복원할 수 없음 | 도형·픽셀 데이터 부족 | 원본 이미지를 그대로 둠(`04-chart-data-recovery.md`) | 수치를 지어내지 않고 해당 슬라이드를 보고 |
+| 원문 내용이 사실과 안 맞아 보임 | 원본 오류 가능성 | 조용히 고치지 않고 표시 | 사용자에게 확인 요청 |
+| 차트가 빈칸으로 나옴 | flex가 아닌 부모 안의 `flex:1` | 부모를 flex로 바꾸거나 크기 지정 | `07-gotchas.md` 대조 후 보고 |
+| 비활성 슬라이드에서 넘침 오검출 | 진입 transform이 `scrollHeight`를 키움 | `.slide.is-active`만 측정 | 실제 넘침 여부를 캡처로 확인해 보고 |
+| 오프라인에서 깨짐 | CDN·외부 글꼴 참조 남음 | 모든 CSS·JS·글꼴·이미지 인라인 | 남은 외부 참조 목록을 보고하고 중단 |
+| 참조 파일을 받을 수 없음 | git 사용 불가 | 사용자에게 파일 첨부 요청 | 받기 전에는 1단계로 넘어가지 않음 |
+
+## 완료 보고
+
+단계별 검증 결과(통과/실패/생략과 이유)와 QA 수치(콘솔 오류·넘침·슬라이드 수)를 보고한다.

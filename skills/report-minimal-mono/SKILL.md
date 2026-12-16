@@ -76,3 +76,28 @@ python <docx 스킬 경로>/scripts/office/validate.py out.docx
 - 감정보완회보서/사실조회회보서: `appraisal-supplement-report`, `appraisal-qa-supplement`
 - 감정서 납품 공문: `official-letter`
 - 기반: `docx` 스킬 (docx-js 사용법 전반)
+
+## 단계별 검증 기준
+
+공통규칙 [rules/skill-standard.md](../../rules/skill-standard.md) 규칙 1. 검증을 통과하지 못하면 다음 단계로 넘어가지 않는다.
+
+| 단계 | 검증 (통과해야 다음 단계) |
+|---|---|
+| 0 대상 확인 | 법원 제출용 감정서·회보서·공문이 아님을 확인(애매하면 사용자 답을 받음) |
+| 1 골격 | §2 문서 골격 항목이 문서 목적에 맞게 채워짐. 빈 자리표시 0개 |
+| 2 생성 | `validate.py` 통과. 모든 표 행 `cantSplit: true`, 표 폭 DXA 지정 |
+| 3 디자인 토큰 | 강조색 0개. 글자·선·면 색이 §1 토큰 값만 사용 |
+
+## 실패-대응 표
+
+| 증상 | 원인 | 대응 | 해결 안 되면 |
+|---|---|---|---|
+| 감정 문서인지 일반 문서인지 애매함 | 요청만으로 판단 불가 | §0 확인 질문을 한 번 함 | 답을 받기 전에는 진행하지 않음 |
+| `validate.py` 실패 | 표 폭·불릿 지정 오류 | `WidthType.DXA`·`columnWidths`·`LevelFormat.BULLET` 확인 후 재생성 | 오류 메시지를 보고하고 중단 |
+| 표가 쪽에서 쪼개짐 | `cantSplit` 누락 | 모든 `TableRow`에 `cantSplit: true` | 쪼개진 표 위치 보고 |
+| 글꼴이 다르게 나옴 | Pretendard 미설치 | 대체 글꼴(맑은 고딕/Noto Sans KR) 적용 확인 | 대체 상태를 보고 |
+| 강조색이 들어감 | 토큰 외 색 리터럴 사용 | §1 토큰 값으로 교체 후 재생성 | 남은 위치를 보고하고 중단 |
+
+## 완료 보고
+
+단계별 검증 결과(통과/실패/생략과 이유)와 산출 파일 경로를 보고한다.

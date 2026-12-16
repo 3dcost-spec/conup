@@ -44,13 +44,8 @@ description: "매주 만드는 AI 블로그의 \"워드 원문(.docx) + Notebook
 훅도 원문 문장 중 가장 강한 것을 고르는 것이지 새로 짓는 것이 아니다.
 
 ## 경로 상수
-```
-SKILL_DIR   = 이 SKILL.md 폴더
-APP_SCRIPTS = <Dropbox>\★★★CMX협업네트워크방★★★\00_AI파이선\_블로그발행\scripts
-```
-`naver_build_manifest.py`(스키마 어댑터), `wix_publish.py`(Wix 빌더), `sns_build.py`(SNS 빌더),
-`naver_playwright.py`(네이버·카페·티스토리·브런치 발행기)를 호출한다 — 발행 앱과 한 소스 유지.
-**코웍에서는 `_블로그발행` 폴더를 `request_cowork_directory`로 먼저 마운트한다.**
+
+세부 내용은 [references/paths.md](references/paths.md)에 원문 그대로 옮겼다. 스크립트를 호출하기 전에(코웍에서는 폴더 마운트 포함) 읽는다.
 
 ## Preflight
 ```bash
@@ -65,33 +60,16 @@ python -c "import docx, pptx, PIL, fitz; print('deps ok')"
 원문 docx를 쓴다.
 
 ### 1) 슬라이드 이미지 확보
-NotebookLM pptx는 슬라이드마다 통짜 이미지 1장이 박혀 있다. 렌더가 아니라 **blob 추출**:
-```python
-from pptx import Presentation
-for i, s in enumerate(Presentation(pptx).slides, 1):
-    for sh in s.shapes:
-        if sh.shape_type == 13:   # PICTURE
-            open(f"slides/s{i:02d}.{sh.image.ext}", "wb").write(sh.image.blob)
-```
-폭 1600px·JPEG q90으로 다운스케일해 `jpg/sNN.jpg`를 만든다.
+
+세부 내용은 [references/slide-extract.md](references/slide-extract.md)에 원문 그대로 옮겼다. 1)에서 슬라이드 이미지를 뽑을 때 읽는다.
 
 ### 2) 슬라이드 내용 파악 (직접 볼 것)
 4장씩 묶은 콘택트시트를 만들어 **Read로 직접 보고** 각 장의 주제를 파악한다(통짜
 이미지라 텍스트 추출 불가). §10 캐러셀 순서 결정에도 그대로 쓴다.
 
 ### 3) 원문 구조 파악 — 빈 문단까지 센다
-```bash
-python - <<'PY'
-from docx import Document
-d = Document(r"<원문.docx>")
-for i,p in enumerate(d.paragraphs):
-    sz=next((r.font.size.pt for r in p.runs if r.font.size), None)
-    print(f"[{i}] ({sz}pt) {p.text.strip()[:90]}")
-PY
-```
-빈 문단도 인덱스를 차지한다 — 배치 앵커로 쓰기 좋다. 표가 어느 문단 뒤에 오는지는
-`doc.element.body.iterchildren()`로 `w:p`/`w:tbl` 순서를 세어 확인한다.
-**폰트 pt가 곧 위계다**: 본문 10.5(기본, 지정 없음) / 인용 11 / 소제목 13 / 캡션 8.
+
+세부 내용은 [references/source-structure.md](references/source-structure.md)에 원문 그대로 옮겼다. 3)에서 원문 구조를 셀 때 읽는다.
 
 ### 4) 배치 맵 작성
 슬라이드를 **전부** 넣는다. 표지는 `after_para:-1` + 대표 이미지. 표가 있는 절은
@@ -99,16 +77,7 @@ PY
 슬라이드는 그 내용을 설명하는 문단 블록이 끝나는 지점(인용문 앞뒤)에 둔다.
 슬라이드 순서가 본문 순서와 다를 수 있으니 **번호가 아니라 내용으로** 매칭한다.
 
-> `after_para` 오름차순으로 정렬(표지 -1 맨 앞). **같은 앵커에 2장 금지**(addnext라
-> 순서가 뒤집힌다). 대응 슬라이드 없는 도표는 비워 두고 사용자에게 보고한다.
-
-```json
-{"placements": [
-  {"image": "jpg/s01.jpg", "after_para": -1,  "note": "표지"},
-  {"image": "jpg/s03.jpg", "after_para": 41,  "note": "2.사건개요 → 표"},
-  {"image": "jpg/s10.jpg", "after_para": 140, "note": "클로징"}
-]}
-```
+세부 내용은 [references/placement-map.md](references/placement-map.md)에 원문 그대로 옮겼다. 4) 배치 맵 JSON을 쓸 때 읽는다.
 
 ### 5) 병합
 ```bash
@@ -118,13 +87,8 @@ python "SKILL_DIR/scripts/merge_blog.py" --docx "<원문.docx>" \
 `VERIFY OK — original paragraphs preserved (N), images inserted: M` 확인.
 
 ### 6) HTML 2종
-```bash
-python "SKILL_DIR/scripts/export_html.py" --docx "<완성본.docx>" \
-  --out "<글폴더>/<원문명>_블로그완성본.html" --title "<제목>"
-python "SKILL_DIR/scripts/export_html.py" --docx "<완성본.docx>" \
-  --out "<글폴더>/<원문명>_네이버붙여넣기용.html" --title "<제목>" \
-  --naver-images-dir "<글폴더>/블로그이미지"
-```
+
+세부 내용은 [references/html-export.md](references/html-export.md)에 원문 그대로 옮겼다. 6) HTML을 만들 때 읽는다.
 
 ### 7) 대표 이미지
 표지 슬라이드를 `<글폴더>/<원문명>_대표이미지.jpg`로 복사.
@@ -146,63 +110,16 @@ manifest의 `title`이 표지 문구와 글자 그대로 같은지, 제목 조�
 title은 6개 채널이 전부 그대로 쓰므로 **여기서 틀리면 전 채널이 같이 틀린다.**
 
 #### 8-2) ★★ 원문 모양 복원 3종 세트 — 건너뛰면 반드시 사고 난다
-manifest 텍스트 블록은 `{"text","bold","px"}`뿐이고 발행기가 이 둘로 **크기와 간격을
-동시에** 추론한다. 그래서 아래 셋을 세트로 처리한다.
 
-**(a) 빈 문단 보존 — 문단이 다 붙어 나오는 사고의 원인**
-`naver_build_manifest.py`가 `if not text: continue`로 빈 문단을 버리면 원문의 줄 띄움이
-전부 사라져 본문이 한 덩어리로 발행된다. 빈 문단은 **빈 텍스트 블록으로 보존**해야 한다:
-```python
-if not text:
-    # 글 맨 앞·이미지 직후·연속 빈 문단은 한 칸으로 접는다
-    if blocks and blocks[-1].get("type") == "text" and blocks[-1].get("text","").strip():
-        blocks.append({"type":"text","text":"","bold":False,
-                       "px":max(12, round(default_pt*SCALE))})
-    continue
-```
-
-**(b) 강조 인용문 px 17 — 본문이 전부 소제목처럼 커지는 사고의 원인**
-`px = round(pt × SCALE 1.7)`이라 11pt 인용문이 **19px**가 되는데, 네이버 소제목 판정이
-`bold and px >= HEADING_MIN_PX(18)`이라 24px로 나간다. manifest 생성 직후 후처리한다:
-```python
-# type=="text" and bold and 18 <= px < 22  →  px = 17
-```
-목표 분포는 **본문 18/False · 인용 17/True · 소제목 22/True · 캡션 14/False**.
-
-**(c) 부제목 지정**
-표지 이미지 바로 뒤 첫 텍스트 블록(부제목)은 `bold=True, px=17`로 잡는다. 원문 docx에서
-제목 아래 구분선과 함께 시각적으로 분리돼 있는데 manifest는 그걸 표현 못 하므로,
-본문 크기 + 굵기로 위계를 살린다.
-
-**(d) 빈 줄 기준은 `is_heading`이 아니라 `bold`, 그리고 앞이 빈 줄이면 넣지 않는다**
-발행기가 굵은 줄 앞에 자동으로 넣는 빈 줄은 **(a)와 겹치면 두 칸이 된다.** 4개 경로
-전부 아래 형태여야 한다:
-```python
-prev_blank = 직전 블록이 빈 텍스트 블록인가
-if bold and not prev_blank:
-    Enter 한 번   # 소제목·강조 인용문 공통. is_heading 아님
-```
-티스토리(`run_tistory`)는 원래 `bold` 기준이었다 — **티스토리를 기준으로 나머지를 맞춘다.**
-고친 뒤 `grep`으로 블로그·카페·티스토리·브런치 4경로가 같은 기준인지 확인한다.
-
-> 크기(24/16)와 간격(빈 줄)을 **한 조건에 묶지 말 것.** 2026-08-04에 인용문 크기를
-> 고치려고 px를 내렸다가 인용문 앞 빈 줄이 통째로 날아가 본문이 한 덩어리로 발행됐다.
+세부 내용은 [references/manifest-restore.md](references/manifest-restore.md)에 원문 그대로 옮겼다. 8) manifest를 만든 직후 반드시 읽는다.
 
 #### 8-3) 경로 절대화 점검
 `wix_build/images_needed.json`·`ricos_template.json`에 상대경로가 남으면 발행기가 cwd에
 따라 실패한다. 전부 절대경로인지 확인하고 아니면 글 폴더 기준으로 치환한다.
 
 #### 8-4) 리눅스(코웍) 샌드박스에서 돌릴 때
-표 PNG 렌더용 Playwright(Chromium)가 코웍에서 SIGSEGV로 죽는다. **앱 스크립트를 고치지
-말고**, WeasyPrint(HTML→PDF)+PyMuPDF(PDF→PNG)로 렌더하는 가짜 `sync_playwright`를
-`sys.modules`에 주입하는 셔틀을 스크래치패드에 만든다(`pip install weasyprint PyMuPDF`).
-흉내 낼 최소 API: `sync_playwright() → pw.chromium.launch() → browser.new_page(...)
-→ page.set_content(html) → page.query_selector("body").screenshot(path=)`.
-`@page { size: 1400px 4000px; margin: 0 }`을 주입해야 표가 안 잘린다(흰 여백은 앱이 트림).
-렌더 캐시는 **`/tmp`에 둘 것** — 마운트 폴더는 `os.remove`가 막힌다. 코웍 bash는 호출당
-45초 제한이라 캐시를 두고 같은 명령을 2~3회 반복하면 완주한다. 앱 스크립트를 import로
-실행할 땐 `spec_from_file_location("__main__", ...)`으로 모듈명을 `__main__`으로 준다.
-윈도우 실물 PC에서는 셔틀 없이 원래 경로가 돈다.
+
+세부 내용은 [references/cowork-sandbox.md](references/cowork-sandbox.md)에 원문 그대로 옮겼다. 리눅스(코웍) 샌드박스에서 8)을 돌릴 때 읽는다.
 
 ### 9) ★ 블로그 검증 — 원문과 나란히 대조
 - **manifest 프리뷰를 텍스트로 찍어 원문 docx와 눈으로 대조한다**(빈 줄은 빈 줄로,
@@ -229,95 +146,51 @@ if bold and not prev_blank:
 | **Threads** | 첫 포스트만 1장 `1080×1080` | **연속 스레드 3~5개**, 포스트당 500자 | **마지막 포스트**(자동) | 1~2개 |
 | **X** | 1장 `1200×675` | 가중 280자 — **한글 1자=2**, 실질 110자 + 링크 | 본문 인라인(t.co 23자) | 1~2개 |
 
-### 10-1) 카피라이팅 규칙
-**공통** — 이모지 금지. 말머리는 `▸`만. 원문 인용은 원문 문체(평서체 "~다") 그대로,
-도입·CTA만 경어체. 제목을 첫 줄에 복붙하지 말고 **원문에서 가장 강한 한 문장**을 훅으로.
-고정 태그 `#CMX #건설DX` + 글별 태그.
+### 10-1)~10-4) 카피라이팅 규칙 · sns_copy.json · 빌드 · SNS 검증
 
-**Facebook** — 사진 게시물 + 캡션 끝 링크. '더 보기'로 접히기 전 첫 125자에 왜 읽어야
-하는지가 다 들어가야 한다. 링크는 절대 본문 중간에 넣지 않는다.
-
-**Instagram** — 캐러셀이 본체. 순서는 **① 표지(훅) → ② 문제 정의 → ③~⑧ 도표·근거 →
-⑨ 결론 → ⑩ CTA**. 캡션은 훅 2~3문장 + `▸ 전문(全文)은 프로필 링크에서 읽을 수 있습니다.`
-+ 해시태그. URL은 캡션에 넣지 않는다.
-
-> **캐러셀 소스는 manifest 그대로가 아니다.** `sns_build.py`는 manifest image 블록을
-> 문서 등장순 앞 10장으로 자르는데 거기 `표NN.png`가 섞여 있어 **결론·클로징이 잘려나간다.**
-> → 슬라이드(`사진NN.jpg`)만 남긴 임시 manifest를 `/tmp`에 만들어(절대경로) 그걸로 빌드한다.
-> 마지막 두 장이 **결론 → CTA**로 끝나야 한다. `sns_build.py`는 `social_publish.json`을
-> `--out-dir`이 아니라 **manifest 폴더**에 쓰므로 결과 json을 글 폴더로 복사한다.
-> `--out-dir`은 채널 폴더의 부모이므로 `<글폴더>/sns_build`까지 붙여 넘긴다.
-
-**Threads** — 링크가 클릭되는 채널이므로 연속 스레드로 끌고 간다.
-`1번=훅` → `2~4번=핵심 논지 각 1개` → `마지막=링크(자동)`. 포스트당 2~4문장이 가장 잘 읽힌다.
-
-**X** — 한글 1자가 2로 계산된다. 링크(23자)와 태그를 빼면 본문은 한글 110자 안팎.
-
-### 10-2) `sns_copy.json` (Claude가 직접 쓴다 — 없으면 4채널이 똑같아진다)
-```json
-{
-  "title": "…",
-  "facebook": {"text": "훅 1문장\n\n2~3문단…\n\n마무리"},
-  "instagram": {"text": "훅 2~3문장",
-                "cta": "▸ 전문(全文)은 프로필 링크에서 읽을 수 있습니다.",
-                "hashtags": ["#CMX", "#건설DX", "…"]},
-  "threads": {"posts": [{"text":"1번 훅"},{"text":"2번"},{"text":"3번"},{"text":"마무리"}]},
-  "x": {"text": "한 문장 훅"}
-}
-```
-
-### 10-3) 빌드
-```bash
-python "APP_SCRIPTS/sns_build.py" --manifest "<슬라이드만 남긴 manifest>" \
-  --copy "<글폴더>/sns_copy.json" --out-dir "<글폴더>/sns_build" \
-  [--ig-max 10] [--threads-img 1] [--blur-bg]
-```
-슬라이드는 16:9 통짜라 **크롭하면 글자가 잘린다** — 빌더는 단색 레터박스에 얹는다
-(사진 위주일 때만 `--blur-bg`). 글자수 초과는 경고만 하고 자르지 않는다 — 경고가 뜨면
-`sns_copy.json`을 고쳐 재빌드.
-
-### 10-4) SNS 검증
-`social_publish.json`의 모든 `images`가 실존하고 **전부 `sns_build/` 하위 절대경로**인지,
-`warnings`가 비었는지, `ig_01`과 **마지막 두 장**을 Read로 직접 보고 글자 안 잘리고
-결론→CTA로 끝나는지, **4채널 문안이 서로 다른지** 확인한다.
+세부 내용은 [references/sns-copy-build.md](references/sns-copy-build.md)에 원문 그대로 옮겼다. 10) SNS 산출물을 만들 때 읽는다.
 
 ### 11) 사용자 보고
 슬라이드 배치 표 + 산출물 10개 완료 + 빈 도표 번호 + **px 위계(부제목/본문/인용/소제목)와
 빈 줄 보존 개수** + 채널별 요약. 남은 건 네이버 최초 로그인 · Wix 키뿐임을 명시한다.
 
 ## 주의
-- 슬라이드는 전부 삽입(`--max-images 0`). 원문에 이미 있는 이미지는 건드리지 않는다.
-- 배치 변경 요청 시 배치 맵만 고쳐 5~10단계 재실행(원문은 항상 원본에서 다시).
-- 발행 앱 config의 `blog_folder`를 이 글 폴더로 맞춰두면 앱에서 바로 열린다.
-- 재빌드하면 `social_publish.json`이 덮어써진다. `social_publish_state.json`에 성공 기록이
-  있으면 앱이 해당 채널을 자동 해제하지만, 재빌드 전에 발행 이력을 확인한다.
-- Wix가 503/502/429면 `wix_publish.py`가 5회까지 재시도하고 업로드 이미지는
-  `uploaded_media.json`에 캐시된다 — 같은 버튼을 다시 누르면 이어서 간다.
-- 코웍에서 마운트 폴더 삭제가 `Operation not permitted`면 `allow_cowork_file_delete`로
-  권한을 받는다(빈 폴더는 그 뒤 `rmdir`).
+
+세부 내용은 [references/cautions.md](references/cautions.md)에 원문 그대로 옮겼다. 배치 변경·재빌드·Wix 오류·삭제 권한 문제가 있을 때 읽는다.
 
 ## 발행 포맷 규칙 (티스토리를 기준으로 통일)
-- **제목 입력(공통)**: `type_title()`이 넣고 **읽어서 대조**한다(3단 재시도, 실패 시 예외).
-  제목 필드에 글자 크기 조작 금지 — 드롭다운이 열린 채 남으면 키 입력을 가로채 제목이
-  통째로 사라진다(2026-08-01 실사고).
-- **티스토리(기준)**: `_run_html`이 굵은 블록 앞에 `<p>&nbsp;</p>`, 문단마다 `<p><span
-  style=font-size>`. 앞이 이미 빈 블록이면 `&nbsp;`를 넣지 않는다.
-- **네이버 블로그·카페**(`type_title_and_blocks`): px<18 → 본문 16px + 굵기 유지,
-  px≥18 → 24px, px≥30 → 30px. 빈 줄은 `bold and not prev_blank`. 폰트 `나눔스퀘어`
-  (옵션 클래스 `se-toolbar-option-font-family-nanumsquare-button`).
-- **Wix**: `normalize_spacing`이 문단 사이 1칸, 소제목(px≥24) 위 2칸. Wix는 manifest가
-  아니라 docx에서 직접 px를 계산하므로 §8-2 후처리의 영향을 받지 않는다.
-- **브런치**: 굵은 줄 앞 빈 줄 1칸(직전이 이미지거나 빈 블록이면 생략). 크기 지정 불가.
-- 포맷 수정은 `_블로그발행/scripts/`에서 하고 **티스토리 결과를 기준**으로 맞춘다.
+
+세부 내용은 [references/publish-format.md](references/publish-format.md)에 원문 그대로 옮겼다. 발행 포맷을 고칠 때 읽는다.
 
 ## 알려진 발행 사고와 대응
-| 증상 | 원인 | 대응 |
-|---|---|---|
-| 문단이 다 붙어 나온다 | manifest가 원문 빈 문단을 버림 | §8-2(a) 빈 텍스트 블록 보존 |
-| 본문이 전부 소제목만큼 크다 | 인용문 px 19가 `px>=18` 판정에 걸림 | §8-2(b) px 19→17 |
-| 부제목이 본문과 구분 안 된다 | 표지 뒤 첫 블록이 평문 | §8-2(c) bold+px 17 |
-| 굵은 줄 위 빈 줄이 두 칸 | (a)와 자동 Enter가 겹침 | §8-2(d) `not prev_blank` 가드 |
-| 소제목 하나가 통째로 없다 | 이미지 업로드 대기 중 포커스 이탈(1회성) | 재발행. 급하면 그 줄만 직접 입력 |
-| 제목이 사라졌다 | 크기 드롭다운이 키 입력을 가로챔 | 제목 필드 크기 조작 금지(적용됨) |
-| 캐러셀이 결론 없이 끝난다 | `sns_build`가 표 포함 앞 10장을 자름 | §10-1 슬라이드만 남긴 임시 manifest |
+| 증상 | 원인 | 대응 | 해결 안 되면 |
+|---|---|---|---|
+| 문단이 다 붙어 나온다 | manifest가 원문 빈 문단을 버림 | §8-2(a) 빈 텍스트 블록 보존 | 원문 docx와 발행 결과를 나란히 캡처해 보고하고 중단 |
+| 본문이 전부 소제목만큼 크다 | 인용문 px 19가 `px>=18` 판정에 걸림 | §8-2(b) px 19→17 | 원문 docx와 발행 결과를 나란히 캡처해 보고하고 중단 |
+| 부제목이 본문과 구분 안 된다 | 표지 뒤 첫 블록이 평문 | §8-2(c) bold+px 17 | 원문 docx와 발행 결과를 나란히 캡처해 보고하고 중단 |
+| 굵은 줄 위 빈 줄이 두 칸 | (a)와 자동 Enter가 겹침 | §8-2(d) `not prev_blank` 가드 | 원문 docx와 발행 결과를 나란히 캡처해 보고하고 중단 |
+| 소제목 하나가 통째로 없다 | 이미지 업로드 대기 중 포커스 이탈(1회성) | 재발행. 급하면 그 줄만 직접 입력 | 원문 docx와 발행 결과를 나란히 캡처해 보고하고 중단 |
+| 제목이 사라졌다 | 크기 드롭다운이 키 입력을 가로챔 | 제목 필드 크기 조작 금지(적용됨) | `_진단/` 화면을 근거로 보고하고 중단 |
+| 캐러셀이 결론 없이 끝난다 | `sns_build`가 표 포함 앞 10장을 자름 | §10-1 슬라이드만 남긴 임시 manifest | `ig_01`과 마지막 두 장을 보여 주고 중단 |
+| `VERIFY OK`가 안 나온다 | 병합이 원문 문단을 건드림 | 원본 docx에서 다시 병합(배치 맵만 수정) | 산출물을 쓰지 않고 보고하고 중단 |
+| 대응 슬라이드가 없는 도표가 있다 | 슬라이드 수가 도표보다 적음 | 그 자리는 비워 둠 | 빈 도표 번호를 보고 |
+| 발행 셀렉터 오류 | 에디터 DOM 변경 | `_진단/` PNG·HTML을 Read로 열어 셀렉터 확정(추측 금지) | 진단 파일 경로와 함께 보고하고 중단 |
 
+## 단계별 검증 기준
+
+공통규칙 [rules/skill-standard.md](../../rules/skill-standard.md) 규칙 1. 검증을 통과하지 못하면 다음 단계로 넘어가지 않는다. 위 표는 규칙 2의 실패-대응 표로 쓴다.
+
+| 단계 | 검증 (통과해야 다음 단계) |
+|---|---|
+| 0~3 입력·구조 파악 | 슬라이드 전부 추출, 장마다 주제 파악, 원문 문단 인덱스(빈 문단 포함) 확보 |
+| 4 배치 맵 | 슬라이드 전부 배치, `after_para` 오름차순, 같은 앵커에 2장 0건 |
+| 5 병합 | `VERIFY OK` 출력 |
+| 6~7 HTML·대표 이미지 | HTML 2종과 `_대표이미지.jpg` 생성 |
+| 8 블로그 발행 산출물 | manifest `title` = 표지 문구, §8-2 4종 적용, 모든 경로 절대경로 |
+| 9 블로그 검증 | 연속 빈 줄 0, 굵은 블록 앞 빈 줄 누락 0, px 분포 18·17·22·14, 소제목 1~N 누락 0, 이미지 경로 누락 0 |
+| 10 SNS | `social_publish.json` 이미지 전부 실존·`sns_build/` 절대경로, `warnings` 0, 4채널 문안이 서로 다름, 캐러셀이 결론→CTA로 끝남 |
+| 완료 | 산출물 10개가 글 폴더에 모두 있음 |
+
+## 완료 보고
+
+§11 사용자 보고에 단계별 검증 결과(통과/실패/생략과 이유)를 함께 적는다.

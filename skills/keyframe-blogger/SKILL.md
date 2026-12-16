@@ -159,3 +159,29 @@ it needs no key and lets you control the writing directly.
   cleaner blog title.
 - Keep the `.mp4` and `.srt` in the same folder; the scripts auto-discover them and
   use the first of each if there are several.
+
+## 단계별 검증 기준
+
+공통규칙 [rules/skill-standard.md](../../rules/skill-standard.md) 규칙 1. 검증을 통과하지 못하면 다음 단계로 넘어가지 않는다.
+
+| 단계 | 검증 (통과해야 다음 단계) |
+|---|---|
+| 0 Preflight·입력 | ffmpeg 있음. 폴더에 `.mp4` 1개와 `.srt` 1개 |
+| 1 키프레임 추출 | `frames/frame_*.jpg`와 `frame_data.json`, `all_subtitles.json` 생성 |
+| 2 정렬 대본 | `api_frame_data.json` 생성, `segments[]` 수 = 프레임 수 |
+| 3 블로그 작성 | 본문에 넣은 프레임을 모두 직접 Read함. 이미지마다 캡션 있음. 이미지 경로가 저장 위치 기준으로 열림. 대본을 그대로 옮긴 글이 아님 |
+
+## 실패-대응 표
+
+| 증상 | 원인 | 대응 | 해결 안 되면 |
+|---|---|---|---|
+| `.srt`가 없음 | 사용자가 영상만 줌 | 자막 내보내기·Whisper 생성 안내, `.vtt`는 ffmpeg로 변환 | 대본을 지어내지 않고 중단 |
+| ffmpeg 없음 | 미설치 | Preflight 설치 명령 실행 | 설치 명령을 사용자에게 주고 중단 |
+| 프레임이 너무 많음 | 긴 영상·짧은 간격 | `--interval` 10~15로 올려 재실행 | 프레임 수와 예상 비용을 알리고 판단 요청 |
+| 거의 같은 프레임이 반복 | 정지 화면 녹화 | 하나만 골라 넣음 | 그대로 두고 알림 |
+| 블로그에서 이미지가 깨짐 | 저장 위치와 상대경로 불일치 | 참조 프레임을 글 옆에 복사 | 깨진 경로 목록을 보고 |
+| Gemini 경로 실패 | `GEMINI_API_KEY` 없음·패키지 미설치 | Claude 직접 작성(Step 3)으로 전환 | 오류를 보고 |
+
+## 완료 보고
+
+단계별 검증 결과(통과/실패/생략과 이유)와 글 경로·사용한 프레임 수를 보고한다.
